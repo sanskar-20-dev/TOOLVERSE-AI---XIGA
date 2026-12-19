@@ -1,0 +1,29 @@
+# TOOLVERSE AI · XIGA
+
+One Platform. Countless Possibilities. © 2026 XIGA. All rights reserved.
+
+## Run and deploy
+
+- Use Node 22.13+ and npm. Unzip, run `npm ci`, then `npm run dev`. For production use `npm run build` and `npm start`. No database, migrations or accounts. The inherited npm package name is not a runtime dependency.
+- `.env.example` lists settings. For local development only, copy it to `.env.local` and populate privately. Do not commit it. On Vercel import the extracted project via a private repository with the Next.js preset, Node 22 and default build command. Set `SITE_URL` to the full canonical origin, `CONTACT_EMAIL` to a public support address, and configure `OPENROUTER_API_KEY_PRIMARY` and `OPENROUTER_API_KEY_SECONDARY` as **server-side secrets** in the appropriate environments. Redeploy after changes. Do not use NEXT_PUBLIC_ for keys. Verify `/api/health`, `/tools/word-counter` and a small chat request. Review current hosting terms, function limits and OpenRouter provider privacy policies before public use. A ZIP isn't a deployment.
+- No keys are needed for local tools. This archive does not contain itself; the preview About page only offers source download when the archive is present. Do not include private files in public assets.
+
+## Architecture and capabilities
+
+`src/lib/catalog.ts` defines 61 routes: 37 local, 24 dependent on provider availability. Shared controls are in `src/components/workspace.tsx`. Home, popular, trending and new lists are editorial, not telemetry. Favorite IDs, recent page IDs and theme use localStorage. No file or chat archive. Opening a local tool loads its code and assets for use on the open page; initial navigation, reloads and evicted cache entries may require connectivity. No offline site mirror. Use a current browser, HTTPS and allow JS workers. System theme is checked on initial load. The bundled English OCR data is from tessdata_fast, workers from Tesseract.js and PDF.js; see public/licenses. Inter is locally served by Fontsource.
+
+`src/lib/local.ts`, `media.ts` and `pdf.ts` implement browser utilities, PDF creation, merging and extraction, image processing, QR codes, formatters, secure password generation and calculators. Local limits: 40 MB combined / 30 files. PDF text generation uses Helvetica (Western European), PDF extraction covers 300 pages with English OCR for pages without embedded text. Rendering/compression cap: 40 pages. Compression creates flattened JPEG pages and can increase size. Keep originals: forms, bookmarks, metadata, transparency or links may be lost. Crop and resize are pixel-based. No foreground segmentation/background remover. Video metadata needs a browser-playable MP4. Local cancellation is best effort; synchronous work can block until the browser returns control.
+
+## AI
+
+`src/lib/ai/provider.ts` queries https://openrouter.ai/api/v1/models on each run with output and endpoint filters, checks modalities, zero prices and context, and tries up to three compatible models on explicit model unavailability. No paid fallback. `src/app/api/ai/route.ts` builds chat/completions text, image_url, input_audio and video_url parts, image-output modalities, audio/speech and audio/transcriptions calls. Audio-capable chat is a transcription fallback. AI Chat carries provider reasoning_details through subsequent turns. `src/lib/ai/client.ts` performs local PDF extraction (including scanned pages) instead of uploading PDF files; AI receives text in sections up to 24,000 characters each, capped at 144,000 characters. Results for long documents are per-section, not a synthesized overall analysis. No raw PDF upload or paid OCR plugin. Review AI answers for mistakes.
+
+AI attachments: 3 MB total, up to four images; JPEG, PNG, WebP, MP3, WAV, MP4. Browser video limit: 90 seconds, 1920 px per side. If no direct free video model exists, a four-frame visual-only fallback is labeled; no audio extraction. Public standard YouTube watch or youtu.be links without extra parameters are only sent as video input to eligible Gemini/Google AI Studio models. No transcript scraping. No guarantee of compatible speech, image generation, YouTube, video or other models. TTS requests MP3 with the first supported voice and up to 2,000 characters. Missing keys, models or unusable responses return errors, not synthetic content.
+
+Health and IP rate limits (12 requests/minute) are per warm function instance, not distributed. Configure a trusted proxy and platform rate controls for public traffic. Request body capped at 3.4 MB, provider timeout 49 seconds per invocation. Invalid keys and explicit rate or transient rejections have bounded switching, exponential cooldown and Retry-After handling. Ambiguous transport failures are not automatically replayed. Two keys can share an account quota. Explicit daily exhaustion for all configured keys triggers a local animated dialog. AI sends data to third parties only on submission. Never submit secrets. No real credentials are needed for tests.
+
+## Verification
+
+`npm run lint`, `npx next typegen`, `npx tsc --noEmit`, `npx tsx --test tests/unit.ts`, `npm run build`. Install Playwright with `npx playwright install --with-deps chromium`, then `node tests/browser.mjs` (temporary port 3219). Tests stub provider calls and suppress live credentials. They are representative, not exhaustive device, model or file compatibility certification. Public model listing and mocked responses do not validate a real key, provider output or production quotas. Update the bundled worker files when updating their corresponding packages. Review dependency notices before deployment.
+
+References: https://openrouter.ai/docs · https://nextjs.org/docs/app · https://vercel.com/docs/functions/limitations · https://pdf-lib.js.org · https://mozilla.github.io/pdf.js/ · https://github.com/tesseract-ocr/tessdata_fast
